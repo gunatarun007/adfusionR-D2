@@ -1,0 +1,25 @@
+# Persistent wall anchors · experimental review
+
+[Playground](http://127.0.0.1:17334/) · [Tests](output/world-tests.log) · [Local tool smoke](output/world-smoke.log) · [Parity](output/world-parity.json)
+
+## Failure 118dbe9f
+
+The original job folder was absent. Video-57685.mp4 matches the downloaded diagnostic's stream parameters and reproduces its feature counts (721, 756, 760), person fractions (24.8%, 10.6%, 8.5%) and minimum matches (1, 1, 0) at frames 0, 244 and 488. [Sampled views](output/fast.jpg). The minimum measures the worst of two distant correspondences. It does not measure adjacent tracking. The full shot, middle interval and last-reference recovery all failed registration before placement.
+
+Sampling every 20 frames with up to 500 unmasked corners gave median LK support of 454, 237 and 154.5 at distances 1, 10 and 19 frames. The clip switches between wide and close views, includes a moving subject and foreground equipment, and changes relative scale. Frame zero's Laplacian variance was 9.7 versus 346.9 at frame 243. That is compatible with blur, but also depends on texture. At frame 243, adjacent LK found 483 points, versus zero 48 frames later. Person-masked SIFT with a 0.74 ratio and 2 px RANSAC retained 788 versus 36 inliers at those distances. Across frames 0, 60, 243, 304 and 365, the corresponding counts were 38/14, 833/113, 788/36, 398/23 and 614/31. These exploratory one-way scene matches include multiple depths. They cannot prove a particular wall is supported. Viewpoint and overlap are material limitations. Parallax and blur were not isolated as independent causes. No successful placement is claimed for this clip.
+
+## Design and controls
+
+Autonomous Luna can inspect_motion, select_reference (a short interval starting at the chosen frame), inspect_persistent_anchor, inspect_readability, relocalize_wall and verify_recovery. An accepted seed is mandatory. The regular pipeline supplies a quad and plane. Only local reference descriptors inside that plane and outside the detected person mask are retained. The anchor lives within the job. Descriptors, reference coordinates and geometry are local artifacts. The Playground shows summary state changes and reprojection error. The full per-frame record is in the candidate's world/anchor.json after extension.
+
+A short seed can be extended over the same camera region. The original seed is kept. Outside it, mutual ratio-tested SIFT establishes a direct reference match. Bidirectional LK carries references forward with descriptor checks at most eight frames apart or earlier on failure. The original wall remains the coordinate system. Geometric checks include support surrounding the whole poster, consensus, perspective, orientation, size and error. A second direct observation plus adjacent confirmation is needed after loss. Unverified frames hide the print. OUT_OF_VIEW also covers uncertain tracking. OCCLUDED indicates more than 5% estimated coverage. No full SLAM, multi-camera identity or cross-upload persistence. Similar repeated patterns can remain ambiguous. Smooth walls without enough features may support a seed but cannot reliably relocalize. Reference geometry and lighting can change on return. No guarantee of seamless seed boundaries. Verification presents up to five return samples. Seed diagnostics do not measure all restored frames.
+
+## Lighting
+
+[Dark-wall sample, natural left and lift right](output/light-a20.png). The a20e46e5 poster measured 111 × 139 px along its top and left edges, 1.71% of the frame. The sampled wall averaged 50.78, print 64.25 and artwork 188.86 on a 0–255 luma scale. P95 minus P5 contrast fell from 134 to 39. Mean Lab chroma distance was 4.4. The renderer attenuates ink according to wall brightness. An optional lift applies a common multiplier capped at 1.42, preserving channel ratios before clipping and retaining shading. A controlled crop rerender raised mean luma from 65.4 to 92.6 and contrast from 40 to 58. Bright inputs above the target are unchanged. The tool measures one least-occluded sample, not OCR or proof that small type is legible.
+
+## Verification
+
+The controlled synthetic test uses a known seed, a second wall with the same color and different landmarks, then the original shifted by 42 pixels moving 3 px per frame. Five distractor frames were hidden, one confirming frame was hidden, three simulated occluder frames were marked occluded and the print returned. Maximum corner error was 0.012 px and end drift 0.009 px. These are synthetic bounds, not expected creator-video accuracy. The occluder is a moving shape, not a real human annotation. Existing temporal and person tests also passed. A separate synthetic room smoke exercised automatic placement, inspection, preview and export locally. No live cloud decision or official dataset was used. All 77 tests passed and 12 stable outputs matched the original release hashes. No paid fallback, push or merge.
+
+Launch from the isolated wall-luna folder with start.cmd. Refresh the page and choose Autonomous Luna. A larger action budget leaves room for recovery and verification.

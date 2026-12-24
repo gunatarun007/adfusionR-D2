@@ -1,0 +1,69 @@
+{
+  "showcase": [
+    [
+      "v03",
+      "S01",
+      "Camera pan and ball crossing",
+      4.2,
+      5.6
+    ],
+    [
+      "v03",
+      "P03",
+      "Sign-language presentation",
+      1,
+      4.3
+    ],
+    [
+      "v03",
+      "P04",
+      "Small wall beside a mural",
+      2,
+      3.8
+    ],
+    [
+      "v03",
+      "K03",
+      "Foreground crossing in a working kitchen",
+      5.5,
+      4.4
+    ]
+  ],
+  "failure_reel": [
+    [
+      "v02",
+      "V02",
+      "Baseline error   /   Sky placement and breakup",
+      1,
+      5.5
+    ],
+    [
+      "v02",
+      "O02",
+      "Baseline error   /   Floating above the skyline",
+      2,
+      3.4
+    ],
+    [
+      "v03",
+      "P01",
+      "Missed wall   /   Weak background tracking",
+      1,
+      4
+    ],
+    [
+      "v03",
+      "P05",
+      "Missed wall   /   Low texture and shifting camera",
+      3,
+      4
+    ],
+    [
+      "v03",
+      "F04",
+      "Missed wall   /   Narrow angled strip near TV",
+      3,
+      4
+    ]
+  ]
+}

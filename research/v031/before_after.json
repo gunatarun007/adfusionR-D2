@@ -1,0 +1,310 @@
+{
+  "S01": {
+    "clear_pairs": 218,
+    "tracked_pairs": 80,
+    "frames": 250,
+    "before": {
+      "temporal_mae": 1.752683162689209,
+      "temporal_p95": 2.6564226150512695,
+      "brightness_step": 0.21681231260299683,
+      "brightness_p95": 0.5451185703277588,
+      "common_geometry_mae": 1.7526830434799194,
+      "edge_strength": 43.436126708984375,
+      "corner_step_median": 0.21031350642442703,
+      "corner_step_p95": 0.4928226843476295,
+      "peak_coverage": 0.11006265878677368,
+      "peak_frame": 199,
+      "mask_toggle_pct": 0.13640770316123962,
+      "stable_pixel_toggle_pct": 0.008067888207733631,
+      "reprojection_median": 0.29277288812701985,
+      "reprojection_p95": 0.39289886416014974,
+      "seconds": 8.091278200008674,
+      "fps": 30.89746685508008,
+      "python_mb": 250.96192,
+      "protected_changes": 0,
+      "size_bytes": 3810071
+    },
+    "after": {
+      "temporal_mae": 0.6525684595108032,
+      "temporal_p95": 0.8207866549491882,
+      "brightness_step": 0.15692821145057678,
+      "brightness_p95": 0.3084374964237213,
+      "common_geometry_mae": 0.7741082906723022,
+      "edge_strength": 41.97413635253906,
+      "corner_step_median": 0.14887843281030655,
+      "corner_step_p95": 0.4928226843476295,
+      "peak_coverage": 0.10863415896892548,
+      "peak_frame": 199,
+      "mask_toggle_pct": 0.13225315511226654,
+      "stable_pixel_toggle_pct": 0.007460628170520067,
+      "reprojection_median": 0.29277288812701985,
+      "reprojection_p95": 0.39289886416014974,
+      "seconds": 8.735949499998242,
+      "fps": 28.61738154507994,
+      "python_mb": 248.455168,
+      "protected_changes": 0,
+      "size_bytes": 6983972
+    },
+    "streams": {
+      "original": {
+        "audio": "SHA256=5881d036e9290706827537cf363730d1fde7a86efafd95240fd4e67d022adce0",
+        "frames": 250,
+        "fps": 25.0
+      },
+      "adfusion_output": {
+        "audio": "SHA256=5881d036e9290706827537cf363730d1fde7a86efafd95240fd4e67d022adce0",
+        "frames": 250,
+        "fps": 25.0
+      },
+      "comparison": {
+        "audio": "SHA256=5881d036e9290706827537cf363730d1fde7a86efafd95240fd4e67d022adce0",
+        "frames": 250,
+        "fps": 25.0
+      },
+      "tracking_preview": {
+        "audio": "SHA256=5881d036e9290706827537cf363730d1fde7a86efafd95240fd4e67d022adce0",
+        "frames": 250,
+        "fps": 25.0
+      },
+      "segmentation_preview": {
+        "audio": "SHA256=5881d036e9290706827537cf363730d1fde7a86efafd95240fd4e67d022adce0",
+        "frames": 250,
+        "fps": 25.0
+      }
+    },
+    "max_correction_px": 0.23227135837078094,
+    "matrices_identical": true,
+    "api_usd": 0
+  },
+  "P03": {
+    "clear_pairs": 249,
+    "tracked_pairs": 245,
+    "frames": 250,
+    "before": {
+      "temporal_mae": 0.6803193688392639,
+      "temporal_p95": 1.727556586265564,
+      "brightness_step": 0.10712358355522156,
+      "brightness_p95": 0.39747053384780884,
+      "common_geometry_mae": 0.6803193092346191,
+      "edge_strength": 47.762943267822266,
+      "corner_step_median": 0.06260508298873901,
+      "corner_step_p95": 0.6872547626495356,
+      "peak_coverage": 0.0,
+      "peak_frame": 0,
+      "mask_toggle_pct": 0.0,
+      "stable_pixel_toggle_pct": 0.0,
+      "reprojection_median": 0.19543980390338575,
+      "reprojection_p95": 0.4149201865923606,
+      "seconds": 10.634009100002004,
+      "fps": 23.5094777189868,
+      "python_mb": 249.356288,
+      "protected_changes": 0,
+      "size_bytes": 1581590
+    },
+    "after": {
+      "temporal_mae": 0.313864529132843,
+      "temporal_p95": 0.6335188150405884,
+      "brightness_step": 0.05582001432776451,
+      "brightness_p95": 0.17655561864376068,
+      "common_geometry_mae": 0.3138645589351654,
+      "edge_strength": 47.686031341552734,
+      "corner_step_median": 0.06260508298873901,
+      "corner_step_p95": 0.6872547626495356,
+      "peak_coverage": 0.0,
+      "peak_frame": 0,
+      "mask_toggle_pct": 0.0,
+      "stable_pixel_toggle_pct": 0.0,
+      "reprojection_median": 0.19543980390338575,
+      "reprojection_p95": 0.4149201865923606,
+      "seconds": 11.409751599974697,
+      "fps": 21.911081745246268,
+      "python_mb": 247.48032,
+      "protected_changes": 0,
+      "size_bytes": 2921017
+    },
+    "streams": {
+      "original": {
+        "audio": "SHA256=5a56c8aa1b78b95928384be916d5ce913436196eac7f13175ba97234efaa894c",
+        "frames": 250,
+        "fps": 25.0
+      },
+      "adfusion_output": {
+        "audio": "SHA256=5a56c8aa1b78b95928384be916d5ce913436196eac7f13175ba97234efaa894c",
+        "frames": 250,
+        "fps": 25.0
+      },
+      "comparison": {
+        "audio": "SHA256=5a56c8aa1b78b95928384be916d5ce913436196eac7f13175ba97234efaa894c",
+        "frames": 250,
+        "fps": 25.0
+      },
+      "tracking_preview": {
+        "audio": "SHA256=5a56c8aa1b78b95928384be916d5ce913436196eac7f13175ba97234efaa894c",
+        "frames": 250,
+        "fps": 25.0
+      },
+      "segmentation_preview": {
+        "audio": "SHA256=5a56c8aa1b78b95928384be916d5ce913436196eac7f13175ba97234efaa894c",
+        "frames": 250,
+        "fps": 25.0
+      }
+    },
+    "max_correction_px": 0.0,
+    "matrices_identical": true,
+    "api_usd": 0
+  },
+  "P04": {
+    "clear_pairs": 299,
+    "tracked_pairs": 299,
+    "frames": 300,
+    "before": {
+      "temporal_mae": 0.01572970300912857,
+      "temporal_p95": 0.04144657775759697,
+      "brightness_step": 0.0055978912860155106,
+      "brightness_p95": 0.01572629064321518,
+      "common_geometry_mae": 0.01572970300912857,
+      "edge_strength": 83.10783386230469,
+      "corner_step_median": 0.00031131700961850584,
+      "corner_step_p95": 0.002043355489149687,
+      "peak_coverage": 0.0,
+      "peak_frame": 0,
+      "mask_toggle_pct": 0.0,
+      "stable_pixel_toggle_pct": 0.0,
+      "reprojection_median": 0.04079677795959731,
+      "reprojection_p95": 0.05258152564450847,
+      "seconds": 7.954916499991668,
+      "fps": 37.712526586585064,
+      "python_mb": 249.942016,
+      "protected_changes": 0,
+      "size_bytes": 771244
+    },
+    "after": {
+      "temporal_mae": 0.011172696948051453,
+      "temporal_p95": 0.04093637317419052,
+      "brightness_step": 0.004829022102057934,
+      "brightness_p95": 0.022719087079167366,
+      "common_geometry_mae": 0.011172696948051453,
+      "edge_strength": 80.4416732788086,
+      "corner_step_median": 0.00031131700961850584,
+      "corner_step_p95": 0.002043355489149687,
+      "peak_coverage": 0.0,
+      "peak_frame": 0,
+      "mask_toggle_pct": 0.0,
+      "stable_pixel_toggle_pct": 0.0,
+      "reprojection_median": 0.04079677795959731,
+      "reprojection_p95": 0.05258152564450847,
+      "seconds": 7.119410499988589,
+      "fps": 42.13832030060365,
+      "python_mb": 247.07072,
+      "protected_changes": 0,
+      "size_bytes": 1329187
+    },
+    "streams": {
+      "original": {
+        "audio": "SHA256=61dc1b6b8ebc14aa11086e7264a78ad10efd835f0c765a08fbb365267f6dacd2",
+        "frames": 300,
+        "fps": 30.0
+      },
+      "adfusion_output": {
+        "audio": "SHA256=61dc1b6b8ebc14aa11086e7264a78ad10efd835f0c765a08fbb365267f6dacd2",
+        "frames": 300,
+        "fps": 30.0
+      },
+      "comparison": {
+        "audio": "SHA256=61dc1b6b8ebc14aa11086e7264a78ad10efd835f0c765a08fbb365267f6dacd2",
+        "frames": 300,
+        "fps": 30.0
+      },
+      "tracking_preview": {
+        "audio": "SHA256=61dc1b6b8ebc14aa11086e7264a78ad10efd835f0c765a08fbb365267f6dacd2",
+        "frames": 300,
+        "fps": 30.0
+      },
+      "segmentation_preview": {
+        "audio": "SHA256=61dc1b6b8ebc14aa11086e7264a78ad10efd835f0c765a08fbb365267f6dacd2",
+        "frames": 300,
+        "fps": 30.0
+      }
+    },
+    "max_correction_px": 0.0,
+    "matrices_identical": true,
+    "api_usd": 0
+  },
+  "K03": {
+    "clear_pairs": 471,
+    "tracked_pairs": 599,
+    "frames": 600,
+    "before": {
+      "temporal_mae": 0.21683110296726227,
+      "temporal_p95": 0.9304534196853638,
+      "brightness_step": 0.0687263235449791,
+      "brightness_p95": 0.3339460790157318,
+      "common_geometry_mae": 0.21683110296726227,
+      "edge_strength": 69.73526763916016,
+      "corner_step_median": 0.011625885963439941,
+      "corner_step_p95": 0.0985935367643834,
+      "peak_coverage": 0.7871410250663757,
+      "peak_frame": 598,
+      "mask_toggle_pct": 0.5141330361366272,
+      "stable_pixel_toggle_pct": 0.2891398072242737,
+      "reprojection_median": 0.21515059269080727,
+      "reprojection_p95": 0.43386252855850477,
+      "seconds": 16.327898900024593,
+      "fps": 36.74692032782591,
+      "python_mb": 250.310656,
+      "protected_changes": 0,
+      "size_bytes": 1744400
+    },
+    "after": {
+      "temporal_mae": 0.1156904399394989,
+      "temporal_p95": 0.40747547149658203,
+      "brightness_step": 0.022521957755088806,
+      "brightness_p95": 0.08670343458652496,
+      "common_geometry_mae": 0.1156904399394989,
+      "edge_strength": 69.18063354492188,
+      "corner_step_median": 0.011625885963439941,
+      "corner_step_p95": 0.0985935367643834,
+      "peak_coverage": 0.787943422794342,
+      "peak_frame": 599,
+      "mask_toggle_pct": 0.4963337481021881,
+      "stable_pixel_toggle_pct": 0.27419716119766235,
+      "reprojection_median": 0.21515059269080727,
+      "reprojection_p95": 0.43386252855850477,
+      "seconds": 14.655280200007837,
+      "fps": 40.94087535765295,
+      "python_mb": 248.000512,
+      "protected_changes": 0,
+      "size_bytes": 3297841
+    },
+    "streams": {
+      "original": {
+        "audio": "SHA256=209a2051a6431c54d1a696e5ec34bbf4257d78ed18236ba23948c10a73f8fc13",
+        "frames": 600,
+        "fps": 59.94006309148265
+      },
+      "adfusion_output": {
+        "audio": "SHA256=209a2051a6431c54d1a696e5ec34bbf4257d78ed18236ba23948c10a73f8fc13",
+        "frames": 600,
+        "fps": 59.94006309148265
+      },
+      "comparison": {
+        "audio": "SHA256=209a2051a6431c54d1a696e5ec34bbf4257d78ed18236ba23948c10a73f8fc13",
+        "frames": 600,
+        "fps": 59.94006309148265
+      },
+      "tracking_preview": {
+        "audio": "SHA256=209a2051a6431c54d1a696e5ec34bbf4257d78ed18236ba23948c10a73f8fc13",
+        "frames": 600,
+        "fps": 59.94006309148265
+      },
+      "segmentation_preview": {
+        "audio": "SHA256=209a2051a6431c54d1a696e5ec34bbf4257d78ed18236ba23948c10a73f8fc13",
+        "frames": 600,
+        "fps": 59.94006309148265
+      }
+    },
+    "max_correction_px": 0.0,
+    "matrices_identical": true,
+    "api_usd": 0
+  }
+}

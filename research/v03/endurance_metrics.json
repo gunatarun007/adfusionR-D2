@@ -1,0 +1,80 @@
+{
+  "model": "robust",
+  "method": "full-frame similarity",
+  "frames": 1500,
+  "rate": "25",
+  "dimensions": [
+    960,
+    540
+  ],
+  "ranking": {
+    "count": 781,
+    "score": 2.698072744490358,
+    "slope": 0.011904761904761904
+  },
+  "reference_quad": [
+    [
+      679.322021484375,
+      174.91525268554688
+    ],
+    [
+      746.440673828125,
+      175.71429443359375
+    ],
+    [
+      746.440673828125,
+      265.205810546875
+    ],
+    [
+      679.322021484375,
+      264.40679931640625
+    ]
+  ],
+  "range_xy_px": [
+    490.16033935546875,
+    82.676025390625
+  ],
+  "recovery_frames": [],
+  "min_inliers": 80,
+  "min_consensus": 0.56,
+  "inlier_rmse_median_px": 0.6181596497357902,
+  "inlier_rmse_max_px": 0.93677146960113,
+  "peak_occlusion": 0.10427283495664597,
+  "peak_frame": 199,
+  "frames_above_1pct": 32,
+  "outside_changed_channels": 0,
+  "opaque_changed_channels": 0,
+  "render_s": 54.822130399988964,
+  "total_s": 61.37653199999477,
+  "peak_python_MB": 259.70688,
+  "api_usd": 0,
+  "max_cycle_difference_px": 2.2547054290771484,
+  "last_first_max_px": 0.009090960957109928,
+  "streams": {
+    "motion_adfusion_output.mp4": [
+      1500,
+      25.0,
+      null
+    ],
+    "motion_comparison.mp4": [
+      1500,
+      25.0,
+      null
+    ],
+    "motion_original.mp4": [
+      1500,
+      25.0,
+      null
+    ],
+    "motion_segmentation_preview.mp4": [
+      1500,
+      25.0,
+      null
+    ],
+    "motion_tracking_preview.mp4": [
+      1500,
+      25.0,
+      null
+    ]
+  }
+}

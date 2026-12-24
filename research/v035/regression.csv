@@ -1,0 +1,31 @@
+clip,eligible,decision,reason,frames,tracking_rms_px,output_sha256
+F01,False,reject,insufficient consensus or spatial support / few matches / Insufficient fixed structure,,,
+F02,False,reject,unsafe geometry / Unreliable patch consensus / No broad background surface,,,
+F03,False,reject,insufficient consensus or spatial support / Unreliable patch consensus / No broad background surface,,,
+F04,True,render,,300,0.11660294512570914,f8ae2e6995592767919645a70fc31d243cb2f33a4826160fa8f979602cab1549
+F05,False,reject,insufficient consensus or spatial support / few matches / No broad background surface,,,
+K01,False,reject,"No safe placement. Intersects an object, seam or uncertain wall boundary.",,,
+K02,False,reject,unsafe geometry / Unreliable patch consensus / Insufficient fixed structure,,,
+K03,True,render,,600,0.21515059269080727,8b54ed7c1b2cf1756653d60bbf9b27e8eafec590a8e15f325955696a6f60e434
+K04,False,reject,unsafe geometry / Unreliable patch consensus / Insufficient fixed structure,,,
+K05,False,reject,insufficient consensus or spatial support / Unreliable patch consensus / Insufficient fixed structure,,,
+O01,False,reject,insufficient consensus or spatial support / Unreliable patch consensus / No broad background surface,,,
+O02,False,reject,No safe placement. No persistent wall plane with adequate area.,,,
+O03,False,reject,insufficient consensus or spatial support / Unreliable patch consensus / No broad background surface,,,
+O04,False,reject,No safe placement. No persistent wall plane with adequate area.,,,
+O05,False,reject,insufficient consensus or spatial support / Unreliable patch consensus / No broad background surface,,,
+P01,True,reject,insufficient consensus or spatial support / Unreliable patch consensus / No persistent distributed anchors,,,
+P02,False,reject,No safe placement. Narrow region without structural support.,,,
+P03,True,render,,250,0.19543980390338572,d5bf8b2c712706093e2c0c4b7e19b7bdc2a28b6dcf689152d38bf2dd9600bf3b
+P04,True,render,,300,0.04079677795959731,10f302e5e44a7eafb307ba5a10c0209e05e8d954208bc3a988803d950e2d8ac7
+P05,True,reject,insufficient consensus or spatial support / Unreliable patch consensus / No persistent distributed anchors,,,
+S01,True,render,,250,0.29277288812701985,710b8b0b2c503c6490903754f9c4c9ebf247ca29861ccfb33e4a4399600f05b6
+S02,False,reject,insufficient consensus or spatial support / Unreliable patch consensus / Insufficient fixed structure,,,
+S03,False,reject,Excess shear / Unreliable patch consensus / No broad background surface,,,
+S04,False,reject,insufficient consensus or spatial support / Unreliable patch consensus / Insufficient fixed structure,,,
+S05,False,reject,Excess shear / Unreliable patch consensus / No broad background surface,,,
+V01,False,reject,few matches / Unreliable patch consensus / Insufficient fixed structure,,,
+V02,False,reject,No safe placement. No persistent wall plane with adequate area.,,,
+V03,False,reject,insufficient consensus or spatial support / Unreliable patch consensus / Insufficient fixed structure,,,
+V04,False,reject,unsafe geometry / few matches / Insufficient fixed structure,,,
+V05,False,reject,few matches / few matches / Insufficient fixed structure,,,

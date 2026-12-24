@@ -1,0 +1,76 @@
+{
+  "v02": {
+    "P02": [
+      false,
+      "false positive",
+      2,
+      "Flag edge crosses print",
+      "Smooth fabric between flags was mistaken for a wall."
+    ],
+    "P03": [
+      true,
+      "wall",
+      8,
+      "No overlap",
+      "Stable beside existing art. Print looks slightly brighter than wall."
+    ],
+    "P04": [
+      true,
+      "wall",
+      7,
+      "No overlap",
+      "Small patch at left clears mural and speaker. Text is small."
+    ],
+    "V02": [
+      false,
+      "false positive",
+      1,
+      "False full occlusion",
+      "Sky placement fragments and disappears during movement."
+    ],
+    "S01": [
+      true,
+      "wall",
+      8,
+      "Partial crossing",
+      "Stable pan. Ball and arm cross the print at about eight seconds."
+    ],
+    "O02": [
+      false,
+      "false positive",
+      1,
+      "Foliage crosses false site",
+      "Poster appears suspended above the skyline."
+    ]
+  },
+  "v03": {
+    "P03": [
+      true,
+      "wall",
+      8,
+      "No overlap",
+      "Consistent registration during signing, no obstruction. Tiny subtitle."
+    ],
+    "P04": [
+      true,
+      "wall",
+      7,
+      "No overlap",
+      "Upper left wall, stable and readable at native size but small."
+    ],
+    "S01": [
+      true,
+      "wall",
+      8,
+      "Ball and fingers preserved, soft boundaries",
+      "Panel and poster move together through the pan. Motion blur limits fine detail."
+    ],
+    "K03": [
+      true,
+      "wall",
+      7,
+      "Hair and clothing preserved on crossing",
+      "Small poster, warm illumination, chef passes across the print near the end."
+    ]
+  }
+}

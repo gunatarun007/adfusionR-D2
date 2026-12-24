@@ -1,0 +1,14 @@
+{
+  "K03": {
+    "correct": 18,
+    "N": 18,
+    "positive": 10,
+    "true_positive": 10
+  },
+  "S01": {
+    "correct": 16,
+    "N": 16,
+    "positive": 7,
+    "true_positive": 7
+  }
+}

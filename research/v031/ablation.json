@@ -1,0 +1,77 @@
+{
+  "clear_pairs": 219,
+  "kernel_changes": 8,
+  "clear_kernel_changes": 7,
+  "decoded": {
+    "clear_mae": 1.748599648475647,
+    "clear_p95": 2.655646562576294,
+    "kernel_change": 2.119981527328491,
+    "peak_pair_end": 110,
+    "all_mae": 1.831700086593628,
+    "mean_luma_step": 0.21613819897174835
+  },
+  "legacy": {
+    "clear_mae": 1.7700332403182983,
+    "clear_p95": 2.6697845458984375,
+    "kernel_change": 2.2760159969329834,
+    "peak_pair_end": 110,
+    "all_mae": 1.8529212474822998,
+    "mean_luma_step": 0.20736202597618103
+  },
+  "no_mask": {
+    "clear_mae": 1.7700332403182983,
+    "clear_p95": 2.6697845458984375,
+    "kernel_change": 2.2760159969329834,
+    "peak_pair_end": 110,
+    "all_mae": 1.8037347793579102,
+    "mean_luma_step": 0.20736202597618103
+  },
+  "no_blur": {
+    "clear_mae": 1.7939075231552124,
+    "clear_p95": 2.6622629165649414,
+    "kernel_change": 1.9758312702178955,
+    "peak_pair_end": 68,
+    "all_mae": 1.8736177682876587,
+    "mean_luma_step": 0.20707467198371887
+  },
+  "fixed_light": {
+    "clear_mae": 1.8625000715255737,
+    "clear_p95": 2.828749895095825,
+    "kernel_change": 2.4429187774658203,
+    "peak_pair_end": 110,
+    "all_mae": 1.954365849494934,
+    "mean_luma_step": 0.22093765437602997
+  },
+  "no_residual": {
+    "clear_mae": 1.671376347541809,
+    "clear_p95": 2.5914225578308105,
+    "kernel_change": 2.1683804988861084,
+    "peak_pair_end": 68,
+    "all_mae": 1.7537728548049927,
+    "mean_luma_step": 0.1789541095495224
+  },
+  "prefilter": {
+    "clear_mae": 0.6991428732872009,
+    "clear_p95": 1.0146982669830322,
+    "kernel_change": 1.3616379499435425,
+    "peak_pair_end": 110,
+    "all_mae": 0.7641972899436951,
+    "mean_luma_step": 0.11140863597393036
+  },
+  "fixed_local_geometry": {
+    "clear_mae": 0.36111536622047424,
+    "clear_p95": 0.5912500023841858,
+    "kernel_change": 1.4045873880386353,
+    "peak_pair_end": 110,
+    "all_mae": 0.42332780361175537,
+    "mean_luma_step": 0.15571071207523346
+  },
+  "prefilter_no_blur": {
+    "clear_mae": 0.68824303150177,
+    "clear_p95": 0.9891378879547119,
+    "kernel_change": 0.7754926681518555,
+    "peak_pair_end": 104,
+    "all_mae": 0.7531202435493469,
+    "mean_luma_step": 0.11162906885147095
+  }
+}

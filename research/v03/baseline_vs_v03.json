@@ -1,0 +1,226 @@
+{
+  "v02": {
+    "development": {
+      "clips": 18,
+      "eligible": 4,
+      "success": 2,
+      "rendered": 5,
+      "rejected": 13,
+      "correct_rejections": 11,
+      "correct": 13,
+      "eligible_success_rate": 0.5,
+      "seconds": 89.856,
+      "peak_python_MB": 266.125312
+    },
+    "heldout": {
+      "clips": 12,
+      "eligible": 3,
+      "success": 1,
+      "rendered": 1,
+      "rejected": 11,
+      "correct_rejections": 9,
+      "correct": 10,
+      "eligible_success_rate": 0.3333333333333333,
+      "seconds": 36.652,
+      "peak_python_MB": 266.338304
+    },
+    "all": {
+      "clips": 30,
+      "eligible": 7,
+      "success": 3,
+      "rendered": 6,
+      "rejected": 24,
+      "correct_rejections": 20,
+      "correct": 23,
+      "eligible_success_rate": 0.42857142857142855,
+      "seconds": 126.508,
+      "peak_python_MB": 266.338304
+    },
+    "categories": {
+      "Fitness": {
+        "clips": 5,
+        "eligible": 1,
+        "success": 0,
+        "rendered": 0,
+        "rejected": 5,
+        "correct_rejections": 4,
+        "correct": 4,
+        "eligible_success_rate": 0.0,
+        "seconds": 13.096,
+        "peak_python_MB": 266.125312
+      },
+      "Kitchen": {
+        "clips": 5,
+        "eligible": 1,
+        "success": 0,
+        "rendered": 0,
+        "rejected": 5,
+        "correct_rejections": 4,
+        "correct": 4,
+        "eligible_success_rate": 0.0,
+        "seconds": 14.656,
+        "peak_python_MB": 263.778304
+      },
+      "Sports": {
+        "clips": 5,
+        "eligible": 1,
+        "success": 1,
+        "rendered": 1,
+        "rejected": 4,
+        "correct_rejections": 4,
+        "correct": 5,
+        "eligible_success_rate": 1.0,
+        "seconds": 25.357,
+        "peak_python_MB": 266.338304
+      },
+      "Street": {
+        "clips": 5,
+        "eligible": 0,
+        "success": 0,
+        "rendered": 1,
+        "rejected": 4,
+        "correct_rejections": 4,
+        "correct": 4,
+        "eligible_success_rate": null,
+        "seconds": 19.551,
+        "peak_python_MB": 263.421952
+      },
+      "Talking heads": {
+        "clips": 5,
+        "eligible": 4,
+        "success": 2,
+        "rendered": 3,
+        "rejected": 2,
+        "correct_rejections": 0,
+        "correct": 2,
+        "eligible_success_rate": 0.5,
+        "seconds": 34.988,
+        "peak_python_MB": 257.503232
+      },
+      "Vlogs": {
+        "clips": 5,
+        "eligible": 0,
+        "success": 0,
+        "rendered": 1,
+        "rejected": 4,
+        "correct_rejections": 4,
+        "correct": 4,
+        "eligible_success_rate": null,
+        "seconds": 18.86,
+        "peak_python_MB": 261.177344
+      }
+    }
+  },
+  "v03": {
+    "development": {
+      "clips": 18,
+      "eligible": 4,
+      "success": 3,
+      "rendered": 3,
+      "rejected": 15,
+      "correct_rejections": 14,
+      "correct": 17,
+      "eligible_success_rate": 0.75,
+      "seconds": 86.882,
+      "peak_python_MB": 267.300864
+    },
+    "heldout": {
+      "clips": 12,
+      "eligible": 3,
+      "success": 1,
+      "rendered": 1,
+      "rejected": 11,
+      "correct_rejections": 9,
+      "correct": 10,
+      "eligible_success_rate": 0.3333333333333333,
+      "seconds": 40.113,
+      "peak_python_MB": 269.410304
+    },
+    "all": {
+      "clips": 30,
+      "eligible": 7,
+      "success": 4,
+      "rendered": 4,
+      "rejected": 26,
+      "correct_rejections": 23,
+      "correct": 27,
+      "eligible_success_rate": 0.5714285714285714,
+      "seconds": 126.995,
+      "peak_python_MB": 269.410304
+    },
+    "categories": {
+      "Fitness": {
+        "clips": 5,
+        "eligible": 1,
+        "success": 0,
+        "rendered": 0,
+        "rejected": 5,
+        "correct_rejections": 4,
+        "correct": 4,
+        "eligible_success_rate": 0.0,
+        "seconds": 16.032,
+        "peak_python_MB": 266.637312
+      },
+      "Kitchen": {
+        "clips": 5,
+        "eligible": 1,
+        "success": 1,
+        "rendered": 1,
+        "rejected": 4,
+        "correct_rejections": 4,
+        "correct": 5,
+        "eligible_success_rate": 1.0,
+        "seconds": 29.698,
+        "peak_python_MB": 262.279168
+      },
+      "Sports": {
+        "clips": 5,
+        "eligible": 1,
+        "success": 1,
+        "rendered": 1,
+        "rejected": 4,
+        "correct_rejections": 4,
+        "correct": 5,
+        "eligible_success_rate": 1.0,
+        "seconds": 28.919,
+        "peak_python_MB": 269.410304
+      },
+      "Street": {
+        "clips": 5,
+        "eligible": 0,
+        "success": 0,
+        "rendered": 0,
+        "rejected": 5,
+        "correct_rejections": 5,
+        "correct": 5,
+        "eligible_success_rate": null,
+        "seconds": 14.889,
+        "peak_python_MB": 264.192
+      },
+      "Talking heads": {
+        "clips": 5,
+        "eligible": 4,
+        "success": 2,
+        "rendered": 2,
+        "rejected": 3,
+        "correct_rejections": 1,
+        "correct": 3,
+        "eligible_success_rate": 0.5,
+        "seconds": 25.181,
+        "peak_python_MB": 257.667072
+      },
+      "Vlogs": {
+        "clips": 5,
+        "eligible": 0,
+        "success": 0,
+        "rendered": 0,
+        "rejected": 5,
+        "correct_rejections": 5,
+        "correct": 5,
+        "eligible_success_rate": null,
+        "seconds": 12.277,
+        "peak_python_MB": 262.602752
+      }
+    }
+  }
+}

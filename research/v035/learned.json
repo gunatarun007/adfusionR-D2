@@ -1,0 +1,51 @@
+[
+  {
+    "angle": 0,
+    "corner": false,
+    "normal_error_deg": 0.0,
+    "method": "Insufficient evidence for a tilt",
+    "confidence": "Low"
+  },
+  {
+    "angle": 20,
+    "corner": false,
+    "normal_error_deg": 19.999999999999993,
+    "method": "Insufficient evidence for a tilt",
+    "confidence": "Low"
+  },
+  {
+    "angle": 30,
+    "corner": false,
+    "normal_error_deg": 0.012147758367964044,
+    "method": "Vanishing lines corroborated by depth",
+    "confidence": "Moderate"
+  },
+  {
+    "angle": 40,
+    "corner": false,
+    "normal_error_deg": 0.027916559153226904,
+    "method": "Vanishing lines corroborated by depth",
+    "confidence": "Moderate"
+  },
+  {
+    "angle": 32,
+    "corner": true,
+    "normal_error_deg": 2.8277718369749802,
+    "method": "Corner supported by depth and a vertical seam",
+    "confidence": "Moderate"
+  },
+  {
+    "angle": 45,
+    "corner": true,
+    "normal_error_deg": 0.021386340320658784,
+    "method": "Corner supported by depth and a vertical seam",
+    "confidence": "Moderate"
+  },
+  {
+    "angle": 57,
+    "corner": true,
+    "normal_error_deg": 3.3466129442081702,
+    "method": "Corner supported by depth and a vertical seam",
+    "confidence": "Moderate"
+  }
+]

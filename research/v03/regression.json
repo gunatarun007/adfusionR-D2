@@ -1,0 +1,14 @@
+{
+  "secondary.mp4": true,
+  "motion_tracking_preview.mp4": true,
+  "segmentation_preview.mp4": true,
+  "tracking_preview.mp4": true,
+  "motion_adfusion_output.mp4": true,
+  "secondary_original.mp4": true,
+  "comparison.mp4": true,
+  "motion_comparison.mp4": true,
+  "motion_segmentation_preview.mp4": true,
+  "original.mp4": true,
+  "adfusion_output.mp4": true,
+  "motion_original.mp4": true
+}

@@ -1,0 +1,73 @@
+# Python environment
+.venv/
+venv/
+ENV/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local development caches & metrics
+/cache/
+/logs/
+*.log
+/experiments/
+/output/
+/input/demo.mp4
+
+# Heavy weight checkpoints & downloads
+/models/
+*.pt
+*.pth
+*.bin
+*.ckpt
+.huggingface/
+.cache/
+
+# IDE and workspace configurations
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+.env
+*.mp4
+.ruff_cache/
+*.npz
+/input/
+
+/playground/node_modules/
+/playground/dist/
+/playground/.runs/
+
+# Local research inputs, credentials and generated media
+*.onnx
+*.safetensors
+*.webm
+*.mov
+*.mkv
+*.avi
+*.npy
+.env.*
+!.env.example
+*.pem
+*.key
+.pytest_cache/
+*.egg-info/
+
+# Private settings, spatial reconstruction and local runtimes
+*.dpapi
+*.pfx
+*.sqlite*
+*.db
+*.ply
+*.sparse
+*.ptl
+*.engine
+*.gguf
+credentials*.json
+secrets*.json
+.venv*/
+spatial-env/
+node_modules/
