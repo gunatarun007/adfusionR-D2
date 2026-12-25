@@ -178,6 +178,12 @@ SPECS["verify_full_render"] = (
 SPECS["render_preview"] = SPECS["render_proof_10s"]
 
 
+SPECS["inspect_flicker"] = (
+    "Inspect decoded brightness, edge, chroma, opacity, mask and drift anomalies. Sheet columns: source, edit, stabilized edit, tracking, mask.",
+    {},
+)
+
+
 class ToolError(ValueError):
     pass
 

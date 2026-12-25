@@ -114,10 +114,12 @@ class ProofTests(unittest.TestCase):
             patch.object(cv, "VideoCapture", Stream),
             patch.object(proof, "timeline", return_value=(self.root, 0, 8, q, cov)),
         ):
-            self.assertTrue(proof.scan(d, "file", 0, 5)["passed"])
+            short = proof.scan(d, "file", 0, 5)
+            self.assertFalse(short["passed"])
+            self.assertEqual(short["dimensions"]["drift"], "UNKNOWN")
             self.assertFalse(proof.scan(d, "file", 0, 8)["passed"])
             cov[6] = 1
-            self.assertTrue(proof.scan(d, "file", 0, 8)["passed"])
+            self.assertFalse(proof.scan(d, "file", 0, 8)["passed"])
 
     def test_download_gate(self):
         from playground import server
@@ -143,6 +145,8 @@ class ProofTests(unittest.TestCase):
             patch.object(proof, "sheets", return_value={"evidence": self.im}),
         ):
             d.data["steps"].append(d.step("render_proof_10s", {}))
+        self.assertFalse(d.reviewed)
+        d.reviewed = True  # simulate explicit director approval
         with (
             patch.object(proof, "timeline", return_value=(d.dest, 0, 500, None, None)),
             patch.object(agent.engine, "finish"),
@@ -150,14 +154,14 @@ class ProofTests(unittest.TestCase):
                 proof, "scan", return_value=dict(passed=False, failed_frames=[420])
             ),
         ):
-            with self.assertRaises(ToolError):
-                d.step(
-                    "verify_full_render",
-                    dict(
-                        candidate="C1",
-                        reason="stable crops and consistent wall perspective",
-                    ),
-                )
+            result = d.step(
+                "verify_full_render",
+                dict(
+                    candidate="C1",
+                    reason="stable crops and consistent wall perspective",
+                ),
+            )
+        self.assertIn("blocked", result["result"])
         d.step("compare_attempts", dict(candidate="C1"))
         self.assertNotIn("verify_full_render", d.options())
         self.assertNotIn("published", d.data)

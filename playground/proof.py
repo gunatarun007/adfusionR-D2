@@ -6,6 +6,7 @@ import cv2 as cv
 import numpy as np
 from .agent_cv import RESULT, MOVIES, FF, metadata, ToolError
 from .physical_review import rectify
+from .quality import Critic, sequence
 
 
 def timeline(d):
@@ -28,13 +29,21 @@ def timeline(d):
     return folder, a, b, q, cov
 
 
-def interval(q, cov, rate):
+def interval(q, cov, rate, extra=0):
     length = min(len(q), round(10 * Fraction(rate)))
     visible = np.isfinite(q[:, 0, 0])
     speed = np.nan_to_num(
         np.linalg.norm(np.diff(q, axis=0, prepend=q[:1]), axis=2).mean(1)
     )
     score = visible * (1 + np.minimum(speed / 12, 1) + np.minimum(cov * 3, 0.5))
+    width = np.linalg.norm(q[:, 1] - q[:, 0], axis=1)
+    perspective = np.nan_to_num(abs(np.diff(width, prepend=width[0])))
+    score += (
+        np.minimum(perspective / 4, 1)
+        + abs(np.diff(cov, prepend=cov[0])) * 3
+        + np.diff(visible, prepend=visible[0]) * 2
+        + extra * visible
+    )
     sums = np.r_[0.0, score.cumsum()]
     i = int(np.argmax(sums[length:] - sums[:-length]))
     return i, i + length
@@ -112,7 +121,30 @@ def projection_error(data):
     return round(float(np.linalg.norm(expected - data["quad"], axis=1).max()), 3)
 
 
+def stationary_error(prev, cur, q, r, box):
+    # Only stationary evidence may use the wider camera instead of a local plane.
+    x, y, u, v = box
+    mask = np.zeros_like(prev)
+    mask[y:v, x:u] = 255
+    cv.fillConvexPoly(mask, np.int32(q), 0)
+    pts = cv.goodFeaturesToTrack(prev, 150, 0.015, 12, mask=mask)
+    if pts is None or len(pts) < 24:
+        return None
+    moved, ok, _ = cv.calcOpticalFlowPyrLK(prev, cur, pts, None)
+    delta = (moved - pts).reshape(-1, 2)
+    stable = (np.linalg.norm(delta, axis=1) < 0.45) & ok.ravel().astype(bool)
+    if stable.sum() < max(20, 0.7 * len(pts)) or cv.contourArea(
+        cv.convexHull(pts[stable])
+    ) < 0.18 * (u - x) * (v - y):
+        return None
+    return float(
+        np.linalg.norm(r - q - np.median(delta[stable], axis=0), axis=1).mean()
+    )
+
+
 def scan(d, path, start, end):
+    critic = Critic(d, start, end, path)
+    stationary = 0
     folder, a, b, q, cov = timeline(d)
     x, y, r, t = d.box
     caps = [cv.VideoCapture(str(p)) for p in (d.src, path, folder / RESULT)]
@@ -143,6 +175,7 @@ def scan(d, path, start, end):
                 patch = caps[2].read()[1]
                 if patch is None:
                     raise ToolError("Draft frame missing.")
+            critic.frame(i, src, out, q[i], cov[i])
             active = np.isfinite(q[i]).all()
             if active != (last is not None):
                 events.append(i)
@@ -150,6 +183,7 @@ def scan(d, path, start, end):
                 last = None
                 if cv.absdiff(src, out).mean() > 6:
                     bad.append(i)
+                    critic.event("export mismatch")
                 continue
             if not cv.isContourConvex(q[i]) or cv.contourArea(q[i], oriented=True) <= 0:
                 raise ToolError("Invalid projected winding.")
@@ -157,28 +191,42 @@ def scan(d, path, start, end):
             expected = rectify(patch, q[i] - np.float32([x, y]))[10:-10, 8:-8]
             if cv.absdiff(expected, crop).mean() > 7:
                 bad.append(i)
+                critic.event("export mismatch")
             gray = cv.cvtColor(src, cv.COLOR_BGR2GRAY)
             scores[i] = 0.0
             if cov[i] >= 0.005 or last is None:
                 ref = None
             if last is not None and max(cov[i - 1 : i + 1]) < 0.005:
                 e = wall_error(last[0], gray, q[i - 1], q[i])
+                if e is None:
+                    e = stationary_error(last[0], gray, q[i - 1], q[i], d.box)
+                    stationary += int(e is not None)
+                critic.rows[-1]["wall_error"] = e
                 if e is not None:
                     errors.append(e)
                     scores[i] = e
+                    if e > 2:
+                        critic.event("wall slip")
                     if e > 4:
                         bad.append(i)
                 if ref is None:
                     ref = (i - 1, last[0], q[i - 1])
                 if i - ref[0] >= 12:
                     gap = wall_error(ref[1], gray, ref[2], q[i])
+                    if gap is None:
+                        gap = stationary_error(ref[1], gray, ref[2], q[i], d.box)
+                    critic.rows[-1]["drift"] = gap
                     if gap is not None:
                         drift.append(gap)
                         scores[i] = max(scores[i], gap)
                         if gap > 4:
+                            critic.event("wall slip")
+                        if gap > 4:
                             bad.append(i)
                     ref = (i, gray, q[i])
                 change = float(cv.absdiff(last[1], crop).mean())
+                if critic.rows[-1].get("source_change", 0) > 0:
+                    change = min(change, critic.rows[-1]["tile"])
                 light.append(change)
                 scores[i] = max(scores[i], change / 6)
                 if change > 25:
@@ -192,29 +240,42 @@ def scan(d, path, start, end):
     p = lambda v: round(float(np.percentile(v, 95)), 3) if v else None
     if (errors and p(errors) > 2) or (light and p(light) > 12):
         bad.append(max(scores, key=scores.get))
-    return dict(
-        interval=[start, end],
-        projected_frames=len(scores),
-        wall_pairs=len(errors),
-        drift_12f_p95_px=p(drift),
-        drift_samples=len(drift),
-        solver_consistency_px=consistency,
-        occluded_frames=int((cov[start:end] > 0.05).sum()),
-        wall_error_p95_px=p(errors),
-        clear_rgb_mae_p95=p(light),
-        events=events[:10],
-        peak_mask_frame=start + int(cov[start:end].argmax()),
-        worst=max(scores, key=scores.get),
-        failed_frames=sorted(set(bad))[:10],
-        passed=not bad,
-        orientation=d.stats.get("geometry", "unknown"),
-        warning="Exterior flow is a local proxy. Missing support and fallback normals are unknown. Check grid, edges and returns.",
+    return critic.finish(
+        dict(
+            stationary_pairs=stationary,
+            interval=[start, end],
+            projected_frames=len(scores),
+            wall_pairs=len(errors),
+            drift_12f_p95_px=p(drift),
+            drift_samples=len(drift),
+            solver_consistency_px=consistency,
+            occluded_frames=int((cov[start:end] > 0.05).sum()),
+            wall_error_p95_px=p(errors),
+            clear_rgb_mae_p95=p(light),
+            events=events[:10],
+            peak_mask_frame=start + int(cov[start:end].argmax()),
+            worst=max(scores, key=scores.get),
+            failed_frames=sorted(set(bad))[:10],
+            orientation=d.stats.get("geometry", "unknown"),
+            warning="Exterior flow is a local proxy. Missing support and fallback normals are unknown. Check grid, edges and returns.",
+        ),
+        q,
+        folder,
+        a,
     )
 
 
 def movie(d, path):
     folder, a, b, q, cov = timeline(d)
-    start, end = interval(q, cov, d.meta["rate"])
+    extra = np.zeros(d.n)
+    with np.load(d.dest / "motion.npz") as z:
+        extra[slice(*d.span)] = np.clip(np.nan_to_num(z["quality"][:, 2]), 0, 3)
+    if (d.dest / "stability.npz").exists():
+        with np.load(d.dest / "stability.npz") as z:
+            extra[slice(*d.span)] += np.minimum(
+                3, abs(np.diff(z["gain"], prepend=z["gain"][0])) * 30
+            )
+    start, end = interval(q, cov, d.meta["rate"], extra)
     x, y = d.box[:2]
     graph = f"[1:v]tpad=start={a}:start_mode=clone[p];[0:v][p]overlay={x}:{y}:enable='between(n,{a},{b - 1})':repeatlast=0:eof_action=pass,trim=start_frame={start}:end_frame={end},setpts=PTS-STARTPTS"
     sp.run(
@@ -250,7 +311,25 @@ def movie(d, path):
         m[k] != d.meta[k] for k in ("width", "height", "rate")
     ):
         raise ToolError("Proof timing mismatch.")
-    return scan(d, path, start, end)
+    m = scan(d, path, start, end)
+    risk = (
+        extra
+        + np.abs(np.diff(cov, prepend=cov[0])) * 4
+        + np.nan_to_num(
+            np.linalg.norm(np.diff(q, axis=0, prepend=q[:1]), axis=2).mean(1)
+        )
+        / 8
+    )
+    risk += np.diff(np.isfinite(q[:, 0, 0]), prepend=False) * 2
+    risk[start:end] = 0
+    risk[~np.isfinite(q[:, 0, 0])] = 0
+    if risk.max() > 0.5:
+        i = int(risk.argmax())
+        # Render a short diagnostic from the existing draft, never the full export.
+        name = d.current + "-risk.jpg"
+        sequence(d, folder / RESULT, folder, a, a, b, q, i, d.root / name)
+        m["outside_risk"] = dict(frame=i, sheet=name)
+    return m
 
 
 def sheets(d, path, m):
@@ -301,6 +380,14 @@ def sheets(d, path, m):
     for key in ["grid", "planes"]:
         if (d.dest / (key + ".jpg")).exists():
             pics[key] = cv.imread(str(d.dest / (key + ".jpg")))
+    for ev in [*m.get("anomalies", [])[:2], m.get("outside_risk")]:
+        if ev:
+            if len(pics) >= 6:
+                pics.pop("planes" if "planes" in pics else "Additional samples", None)
+            if len(pics) < 6:
+                pics["Source/edit/rectified/tracking/mask " + str(ev["frame"])] = (
+                    cv.imread(str(d.root / ev["sheet"]))
+                )
     return pics
 
 

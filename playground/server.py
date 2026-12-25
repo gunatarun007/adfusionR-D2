@@ -249,6 +249,15 @@ def stop_agent(key: str):
 @app.get("/api/clips/{key}/evidence/{file}")
 def visual(key: str, file: str):
     trace = find(key).get("agent", {})
+    checks = trace.get("proofs", []) + trace.get("full_checks", [])
+    for check in checks:
+        m = check["metrics"]
+        if file == m.get("measurements"):
+            return FileResponse(RUNS / key / file, filename=file)
+        if file in [
+            e.get("sheet") for e in [*m.get("anomalies", []), m.get("outside_risk", {})]
+        ]:
+            return FileResponse(RUNS / key / file, media_type="image/jpeg")
     if file not in {
         im["file"] for item in trace.get("steps", []) for im in item.get("images", [])
     }:

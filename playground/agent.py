@@ -6,7 +6,7 @@ import cv2 as cv
 import numpy as np
 from .agent_api import DirectorSession, MODEL, Unavailable
 from .agent_tools import check, rectangle, safe_area, ToolError
-from . import proof
+from . import proof, quality
 from . import agent_cv as engine, physical_review, world
 from .direction import frames, read, SOURCE
 from .media import HERE
@@ -74,6 +74,24 @@ class Director:
         self.proofs = {}
         self.data["proofs"] = []
         self.compared = False
+
+    def phase(self, state, **detail):
+        self.data.setdefault("phases", []).append(
+            dict(candidate=self.current, state=state, **detail)
+        )
+
+    def eligible(self):
+        if self.current not in getattr(self, "proofs", {}):
+            return False
+        row = self.proofs[self.current][1]
+        return bool(
+            row.get("images")
+            and row["metrics"]["passed"]
+            and not any(
+                c["candidate"] == self.current and not c["metrics"]["passed"]
+                for c in self.data.get("full_checks", [])
+            )
+        )
 
     def checkpoint(self, label=None):
         if label:
@@ -150,6 +168,7 @@ class Director:
             if self.current in getattr(self, "proofs", {}):
                 choices += [
                     "inspect_proof",
+                    "inspect_flicker",
                     "check_wall_alignment",
                     "inspect_temporal_defects",
                     "compare_attempts",
@@ -185,7 +204,7 @@ class Director:
                     if k not in ("render_preview", "render_proof_10s")
                 ]
             if (
-                self.reviewed
+                self.eligible()
                 and not (
                     self.data.get("independent_candidate") == self.current
                     and "relocalize_wall" in choices
@@ -408,6 +427,7 @@ class Director:
             self.data["independent_candidate"] = cid
         self.error = None
         self.current = cid
+        self.phase("candidate validated")
         self.data["candidate"] = cid
         attempt["measurements"] = self.stats
         return dict(
@@ -615,7 +635,7 @@ class Director:
                 remedy="Inspect anchors, expand within the true camera or change reference for registration. Change wall position or size for placement.",
             ), self.diagnostics() or {"Layout": self.overview()}
         if name == "inspect_planes":
-            return physical_review.planes(self.dest)
+            return quality.references(self)
         if name == "inspect_temporal":
             t = self.stats["temporal"]
             focus = {
@@ -644,6 +664,8 @@ class Director:
         if name in ("render_preview", "render_proof_10s"):
             path = self.root / (self.current + ".mp4")
             m = proof.movie(self, path)
+            self.phase("proof rendered")
+            self.phase("local inspection completed", dimensions=m.get("dimensions", {}))
             pics = proof.sheets(self, path, m)
             snapshot = {
                 k: getattr(self, k)
@@ -676,7 +698,7 @@ class Director:
             self.compared = False
             self.reviewed = False
             return dict(
-                **m,
+                **quality.brief(m),
                 candidate=self.current,
                 readability=self.stats.get("readability"),
                 prior={
@@ -694,10 +716,7 @@ class Director:
                 raise ToolError("Missing proof evidence.")
             self.__dict__.update(snap)
             self.data.update(candidate=key, camera=self.box)
-            self.reviewed = row["metrics"]["passed"] and not any(
-                c["candidate"] == key and not c["metrics"]["passed"]
-                for c in self.data.get("full_checks", [])
-            )
+            self.reviewed = False
             self.compared = True
             self.pending_plane = False
             views = {}
@@ -710,11 +729,42 @@ class Director:
                 selected=key,
                 comparison={
                     k: dict(
-                        **r["metrics"], poster=(r["readability"] or {}).get("poster")
+                        **{
+                            key: r["metrics"].get(key)
+                            for key in (
+                                "dimensions",
+                                "wall_error_p95_px",
+                                "drift_12f_p95_px",
+                                "peak_brightness",
+                                "event_count",
+                                "passed",
+                            )
+                        },
+                        poster=(r["readability"] or {}).get("poster"),
                     )
                     for k, (_, r, _) in self.proofs.items()
                 },
             ), views
+        if name == "inspect_flicker":
+            m = next(
+                (
+                    c["metrics"]
+                    for c in reversed(self.data.get("full_checks", []))
+                    if c["candidate"] == self.current
+                ),
+                self.proofs[self.current][1]["metrics"],
+            )
+            views = {
+                e["kind"] + " " + str(e["frame"]): cv.imread(
+                    str(self.root / e["sheet"])
+                )
+                for e in m.get("anomalies", [])[:3]
+            }
+            return quality.brief(m), views or {
+                k: v
+                for k, v in self.proofs[self.current][2].items()
+                if "Consecutive" in k
+            }
         if name in (
             "inspect_proof",
             "check_wall_alignment",
@@ -722,9 +772,9 @@ class Director:
         ):
             _, row, pics = self.proofs[self.current]
             if name == "check_wall_alignment":
-                info, views = physical_review.planes(self.dest)
-                return dict(solution=info, proof=row["metrics"]), views
-            return row["metrics"], {
+                info, views = quality.references(self)
+                return dict(solution=info, proof=quality.brief(row["metrics"])), views
+            return quality.brief(row["metrics"]), {
                 k: v
                 for k, v in pics.items()
                 if name == "inspect_proof" or "Consecutive" in k or "Foreground" in k
@@ -733,12 +783,15 @@ class Director:
             if (
                 not self.current
                 or not self.reviewed
+                or not self.eligible()
                 or self.current != a["candidate"]
                 or self.current not in getattr(self, "proofs", {})
             ):
                 raise ToolError("Review the current candidate before release.")
+            self.phase("proof approved", reason=a.get("reason"))
             folder, start, end, _, _ = proof.timeline(self)
             engine.finish(self.root, folder, self.box, (start, end), self.meta)
+            self.phase("full video rendered")
             metrics = proof.scan(self, self.root / engine.RESULT, 0, self.n)
             self.data.setdefault("full_checks", []).append(
                 dict(candidate=self.current, metrics=metrics)
@@ -746,16 +799,43 @@ class Director:
             if not metrics["passed"]:
                 self.reviewed = False
 
-                raise ToolError(
-                    "Failed full export at frames "
-                    + str(metrics["failed_frames"])
-                    + ". Change interval or candidate."
-                )
+                self.phase("recovery required", stage="full")
+                self.error = "Full quality check blocked release. Inspect failed frames or select another interval."
+                return dict(blocked=self.error, quality=quality.brief(metrics)), {
+                    e["kind"] + str(e["frame"]): cv.imread(str(self.root / e["sheet"]))
+                    for e in metrics.get("anomalies", [])[:3]
+                }
+            self.phase("full video validated")
             proof.comparison(self)
+            self.phase("released")
             self.data.update(state="done", published=self.current)
             return dict(candidate=self.current, verified=metrics), {}
         if name == "decline":
-            self.data.update(state="rejected", reason=a["reason"])
+            category = {
+                "no physical wall": "no suitable physical surface",
+                "slides or graphics": "no suitable physical surface",
+                "unstable tracking": "tracking failure",
+                "uncertain perspective": "insufficient geometric evidence",
+            }.get(a["reason"], "insufficient evidence")
+            if self.current in self.proofs:
+                m = next(
+                    (
+                        c["metrics"]
+                        for c in reversed(self.data.get("full_checks", []))
+                        if c["candidate"] == self.current
+                    ),
+                    self.proofs[self.current][1]["metrics"],
+                )
+                if "FAIL" in m.get("dimensions", {}).values():
+                    category = "confirmed local defect"
+                elif m.get("missing"):
+                    category = "insufficient evidence: " + ", ".join(m["missing"])
+            self.data.update(
+                state="rejected",
+                reason=a["reason"],
+                category=category,
+                attempts_exhausted=len(self.attempts) >= 3,
+            )
             return dict(reason=a["reason"]), {}
         raise ToolError("Unavailable action.")
 
@@ -799,7 +879,7 @@ class Director:
                 self.reviewed = False
                 raise ToolError("Missing proof evidence.")
             self.data["proofs"][-1]["images"] = refs
-            self.reviewed = self.data["proofs"][-1]["metrics"]["passed"]
+            self.reviewed = False
         return dict(tool=name, args=args, result=result, images=refs)
 
     def loop(self):
@@ -872,6 +952,22 @@ class Director:
                         for key, (_, row, _) in self.proofs.items()
                     }
                 # Keep the final action for approval and reserve a comparison on retries.
+                if self.current in self.proofs and not self.eligible():
+                    state["required_recovery"] = (
+                        "Check missing measurements. Try a different validated reference, interval or candidate when possible. Do not guess."
+                    )
+                    state["missing"] = self.proofs[self.current][1]["metrics"].get(
+                        "missing", []
+                    )
+                if (
+                    self.current
+                    and self.current not in self.proofs
+                    and remaining >= 3
+                    and "inspect_planes" in allowed
+                    and self.stats.get("geometry") == "Low"
+                    and self.plane_review != self.current
+                ):
+                    allowed = ["inspect_planes"]
                 if remaining < 4 and self.proofs:
                     allowed = [
                         k
@@ -889,7 +985,7 @@ class Director:
                         )
                     ]
                 if remaining <= 2 or (
-                    remaining == 3 and len(self.proofs) > 0 and not self.reviewed
+                    remaining == 3 and len(self.proofs) > 0 and not self.eligible()
                 ):
                     critical = {
                         "render_proof_10s",
@@ -912,23 +1008,41 @@ class Director:
                             "inspect_video",
                         )
                     ]
+                if (
+                    remaining == 2
+                    and self.eligible()
+                    and "verify_full_render" in allowed
+                ):
+                    allowed = ["verify_full_render", "decline"]
                 if remaining == 1:
                     allowed = [
                         k for k in allowed if k in ("verify_full_render", "decline")
                     ] or ["decline"]
-                if "render_proof_10s" in allowed:
+                if (
+                    self.current not in self.proofs
+                    and self.current
+                    and remaining >= 2
+                    and "decline" in allowed
+                    and "render_proof_10s" in allowed
+                ):
+                    allowed.remove("decline")
+                if "render_preview" in allowed:
                     allowed.remove("render_preview")
-                if "verify_full_render" in allowed:
+                if "render_final" in allowed:
                     allowed.remove("render_final")
                 photos = self.images
-                if "verify_full_render" in allowed and last["tool"] not in (
-                    "render_proof_10s",
-                    "compare_attempts",
-                    "inspect_proof",
+                if "verify_full_render" in allowed and (
+                    last.get("error")
+                    or last["tool"]
+                    not in (
+                        "render_proof_10s",
+                        "compare_attempts",
+                        "inspect_proof",
+                    )
                 ):
                     _, row, pics = self.proofs[self.current]
                     photos = list(pics.values())
-                    state["approval_evidence"] = row["metrics"]
+                    state["approval_evidence"] = quality.brief(row["metrics"])
                     state["last"] = {k: v for k, v in last.items() if k != "images"}
                     state["photo_labels"] = list(pics)
 
@@ -942,7 +1056,40 @@ class Director:
                 args = raw
                 if name not in allowed:
                     raise ToolError("Action unavailable within remaining budget.")
+                self.reviewed = False
                 if self.current in self.proofs:
+                    if "verify_full_render" in allowed or last["tool"] in (
+                        "render_proof_10s",
+                        "inspect_proof",
+                        "inspect_flicker",
+                        "compare_attempts",
+                    ):
+                        self.phase(
+                            "visual evidence delivered",
+                            via="provider" if self.data["calls"] else "local replay",
+                        )
+                        self.phase(
+                            "director reviewed"
+                            if name
+                            in (
+                                "verify_full_render",
+                                "decline",
+                                "refine_wall_geometry",
+                                "adjust_ad_placement",
+                                "tune_appearance",
+                                "switch_candidate",
+                                "compare_attempts",
+                            )
+                            else "investigating",
+                            action=name,
+                        )
+                        self.reviewed = (
+                            name == "verify_full_render"
+                            and self.eligible()
+                            and args["candidate"] == self.current
+                        )
+                    if name not in ("verify_full_render", "decline"):
+                        self.phase("recovery required", action=name)
                     self.data.setdefault("reviews", []).append(
                         dict(
                             candidate=self.current,
@@ -955,6 +1102,38 @@ class Director:
                             else self.proofs[self.current][1]["images"],
                         )
                     )
+                if (
+                    name == "decline"
+                    and args["reason"]
+                    in (
+                        "uncertain perspective",
+                        "insufficient evidence",
+                        "unstable tracking",
+                        "preview mismatch",
+                    )
+                    and remaining >= 4
+                    and self.current
+                    and self.current not in self.data.setdefault("investigated", [])
+                ):
+                    options = (
+                        ["inspect_planes", "inspect_anchors"]
+                        if self.current not in self.proofs
+                        else ["check_wall_alignment", "inspect_flicker"]
+                    )
+                    tried = {
+                        r["tool"]
+                        for r in self.data["steps"]
+                        if r.get("tool") in options
+                    }
+                    recovery = next(
+                        (k for k in options if k in allowed and k not in tried), None
+                    )
+                    if recovery:
+                        self.data["investigated"].append(self.current)
+                        self.phase(
+                            "recovery required", reason=args["reason"], action=recovery
+                        )
+                        name, args = recovery, {}
                 self.data["pending"] = dict(tool=name, args=args)
                 t = time.monotonic()
                 record = self.step(name, args)
@@ -996,7 +1175,9 @@ def run(root):
         director.spatial = config.get("spatial") is True
         director.loop()
     except Unavailable as exc:
-        director.data.update(state="failed", reason=str(exc))
+        director.data.update(
+            state="failed", reason=str(exc), category="API or action limit"
+        )
     except Exception as exc:
         director.data.update(
             state="failed",

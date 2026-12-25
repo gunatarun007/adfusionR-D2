@@ -1,3 +1,4 @@
+import Quality from "./Quality";
 import React from "react";
 
 const compact = (object) =>
@@ -20,6 +21,7 @@ export default function Agent({ job }) {
   const stability = last?.measurements?.temporal;
   return (
     <section className="card review director">
+      <Quality job={job}/>
       {d?.proofs?.map(({candidate,metrics:m,readability})=><div key={candidate} className="mb-4">
         <strong>{candidate} · {m.passed?"Local proof checks passed":"Proof needs correction"}</strong>
         <p>Frames {m.interval[0]}–{m.interval[1]-1} · {m.projected_frames} projected · Wall residual p95 {m.wall_error_p95_px??"unknown"} px ({m.wall_pairs} pairs) · Clear RGB change p95 {m.clear_rgb_mae_p95??"unknown"} · Geometry {m.orientation}</p>

@@ -704,3 +704,14 @@ progress {
 .secretField input {flex:1; min-width:0; height:44px}
 .providerRow button {width:auto; min-height:44px; margin:0}
 .providerBody p {color:var(--muted);font-size:13px}
+.quality{margin:1rem 0;padding:1rem;border:1px solid #d5dfdb;border-radius:14px}
+.quality-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:.6rem;margin:.8rem 0;text-transform:capitalize;font-size:.88rem}
+.quality-grid strong{display:block;color:#99600d;font-size:.76rem}
+.quality-grid [data-state=PASS]{color:#06735c}
+.quality-grid [data-state=FAIL]{color:#b92f25}
+.quality-grid [data-state=NOT_APPLICABLE]{color:#64748b}
+.severity{display:flex;background:#e5ebe9;height:12px;margin:.75rem 0;border-radius:4px;overflow:hidden}
+.severity span{flex:1}
+.severity [data-level="1"]{background:#f4a526;min-width:2px}
+.severity [data-level="2"]{background:#d64134;min-width:2px}
+.quality summary{cursor:pointer;margin:.6rem 0}
