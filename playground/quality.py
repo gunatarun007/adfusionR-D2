@@ -244,14 +244,17 @@ class Critic:
         count = m["projected_frames"]
         tracking = (
             m["wall_error_p95_px"] is not None
-            and m["drift_12f_p95_px"] is not None
+            and m["drift_p95_px"] is not None
             and m["wall_pairs"] >= max(3, count * 0.1)
             and m["drift_samples"] >= max(1, count // 60)
         )
         consistency = m["solver_consistency_px"]
-        geom = m["orientation"] not in ("Low", "unknown") and (
-            consistency is not None or m["orientation"] == "Verified multi-view"
-        )
+        from .surface_evidence import plane_path
+
+        path = plane_path(m, tracking)
+        m["geometry_path"] = path or "unresolved orientation"
+        geom = bool(path)
+        rows = m.pop("baseline_rows")
         read = self.d.stats.get("readability") or {}
         dims = dict(
             geometry=status(consistency is not None and consistency > 1, geom),
@@ -318,7 +321,8 @@ class Critic:
         )
         (self.d.root / m["measurements"]).write_text(
             json.dumps(
-                dict(summary=m, frames=self.rows, events=self.events), allow_nan=False
+                dict(summary=m, frames=self.rows, events=self.events, baselines=rows),
+                allow_nan=False,
             )
         )
         return m

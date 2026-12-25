@@ -6,7 +6,7 @@ import cv2 as cv
 import numpy as np
 from .agent_api import DirectorSession, MODEL, Unavailable
 from .agent_tools import check, rectangle, safe_area, ToolError
-from . import proof, quality
+from . import proof, quality, surface_evidence
 from . import agent_cv as engine, physical_review, world
 from .direction import frames, read, SOURCE
 from .media import HERE
@@ -74,6 +74,7 @@ class Director:
         self.proofs = {}
         self.data["proofs"] = []
         self.compared = False
+        self.recovery_keys = set()
 
     def phase(self, state, **detail):
         self.data.setdefault("phases", []).append(
@@ -252,6 +253,13 @@ class Director:
                     and "decline" in choices
                 ):
                     choices.remove("decline")
+        if self.current in getattr(self, "proofs", {}):
+            choices.append("inspect_registration")
+        if self.region:
+            choices.append("inspect_surfaces")
+        if not self.current and not self.attempts:
+            choices.remove("decline")
+            choices.append("reject_unsuitable")
         return choices
 
     def overview(self):
@@ -308,6 +316,7 @@ class Director:
             ids = sorted({a, (a + b) // 2, b - 1})
             ims = [im[y:t, x:r] for im in frames(self.src, ids)]
             maps = segment(ims)
+            masks = []
             fractions = []
             pics = {}
             for i, im, pred in zip(ids, ims, maps, strict=True):
@@ -315,6 +324,7 @@ class Director:
                     cv.resize(pred[1], (r - x, t - y), interpolation=cv.INTER_NEAREST)
                     == 0
                 )
+                masks.append(wall)
                 fractions.append(round(float(wall.mean()), 4))
                 layer = np.where(wall[:, :, None], [55, 214, 80], [40, 40, 200]).astype(
                     "uint8"
@@ -322,14 +332,29 @@ class Director:
                 pics[f"Wall mask · frame {i}"] = cv.addWeighted(
                     im, 0.65, layer, 0.35, 0
                 )
+            hypotheses = surface_evidence.candidates(masks)
+            details = {}
+            if hypotheses:
+                sample = max(hypotheses, key=lambda c: c["fraction"])["sample"]
+                try:
+                    details, context = surface_evidence.context(
+                        ims[sample], masks[sample]
+                    )
+                    pics["Boundary lines and inverse depth"] = context
+                    details["frame"] = ids[sample]
+                except ValueError as exc:
+                    details = {"unavailable": str(exc)[:150]}
             self.masks[key] = (
                 dict(
                     frames=ids,
                     wall_fractions=fractions,
+                    candidates=hypotheses,
+                    geometry=details,
                     note="Semantic evidence only. Validate with propose_placement.",
                 ),
                 pics,
             )
+        self.data["surface_evidence"] = self.masks[key][0]
         return self.masks[key]
 
     def propose(self, a, local=None):
@@ -429,6 +454,9 @@ class Director:
         self.current = cid
         self.phase("candidate validated")
         self.data["candidate"] = cid
+        self.data.setdefault("recoveries", []).append(
+            dict(candidate=cid, source="validated placement", reference=reference)
+        )
         attempt["measurements"] = self.stats
         return dict(
             candidate=cid,
@@ -601,7 +629,7 @@ class Director:
             from .agent_anchors import inspect
 
             return inspect(self.src, self.box, self.last_span or (0, self.n))
-        if name in ("detect_walls", "inspect_segmentation"):
+        if name in ("detect_walls", "inspect_segmentation", "inspect_surfaces"):
             return self.segment()
         if name == "inspect_depth":
             from adfusion.geometry import infer
@@ -635,7 +663,20 @@ class Director:
                 remedy="Inspect anchors, expand within the true camera or change reference for registration. Change wall position or size for placement.",
             ), self.diagnostics() or {"Layout": self.overview()}
         if name == "inspect_planes":
-            return quality.references(self)
+            info, views = quality.references(self)
+            if self.stats.get("geometry") == "Low" and not info.get("adjusted"):
+                result = surface_evidence.investigate_front(self)
+                info["frontal_investigation"] = result
+                self.stats["front_support"] = result
+                self.data.setdefault("recoveries", []).append(
+                    dict(
+                        candidate=self.current,
+                        defect="geometry",
+                        source="independent boundary and depth samples",
+                        result=result,
+                    )
+                )
+            return info, views
         if name == "inspect_temporal":
             t = self.stats["temporal"]
             focus = {
@@ -664,6 +705,14 @@ class Director:
         if name in ("render_preview", "render_proof_10s"):
             path = self.root / (self.current + ".mp4")
             m = proof.movie(self, path)
+            self.data.setdefault("recoveries", []).append(
+                dict(
+                    candidate=self.current,
+                    defect="drift",
+                    source="independent masked direct baselines",
+                    result=m.get("baselines"),
+                )
+            )
             self.phase("proof rendered")
             self.phase("local inspection completed", dimensions=m.get("dimensions", {}))
             pics = proof.sheets(self, path, m)
@@ -734,7 +783,7 @@ class Director:
                             for key in (
                                 "dimensions",
                                 "wall_error_p95_px",
-                                "drift_12f_p95_px",
+                                "drift_p95_px",
                                 "peak_brightness",
                                 "event_count",
                                 "passed",
@@ -745,6 +794,22 @@ class Director:
                     for k, (_, r, _) in self.proofs.items()
                 },
             ), views
+        if name == "inspect_registration":
+            m = next(
+                (
+                    r["metrics"]
+                    for r in reversed(self.data.get("full_checks", []))
+                    if r["candidate"] == self.current
+                ),
+                self.proofs[self.current][1]["metrics"],
+            )
+            return dict(
+                source=m["baselines"],
+                adjacent=m["wall_pairs"],
+                direct=m["drift_samples"],
+                drift=m["drift_p95_px"],
+                geometry=m["geometry_path"],
+            ), {"Physical camera": self.overview()}
         if name == "inspect_flicker":
             m = next(
                 (
@@ -773,6 +838,45 @@ class Director:
             _, row, pics = self.proofs[self.current]
             if name == "check_wall_alignment":
                 info, views = quality.references(self)
+                if self.stats.get("geometry") == "Low":
+                    # Use a separate time and the connected semantic component at the print.
+                    from adfusion.surfaces import segment
+
+                    with np.load(self.dest / "motion.npz") as z:
+                        q = z["quads"]
+                        k = len(q) // 4
+                        center = np.int32(q[k].mean(0))
+                    frame = frames(self.dest / SOURCE, [k])[0]
+                    wall = (
+                        cv.resize(
+                            segment([frame])[0, 1],
+                            frame.shape[1::-1],
+                            interpolation=cv.INTER_NEAREST,
+                        )
+                        == 0
+                    )
+                    _, labels = cv.connectedComponents(wall.astype("uint8"))
+                    x, y = center
+                    if (
+                        0 <= y < len(labels)
+                        and 0 <= x < labels.shape[1]
+                        and labels[y, x]
+                    ):
+                        observation, overlay = surface_evidence.context(
+                            frame, labels == labels[y, x]
+                        )
+                        observation["source_frame"] = self.span[0] + k
+                        info["alternate_depth"] = observation
+                        views.pop("quad", None)
+                        views["Alternate reference depth and nearby lines"] = overlay
+                        self.data.setdefault("recoveries", []).append(
+                            dict(
+                                candidate=self.current,
+                                defect="geometry",
+                                source="alternate depth reference",
+                                result=observation,
+                            )
+                        )
                 return dict(solution=info, proof=quality.brief(row["metrics"])), views
             return quality.brief(row["metrics"]), {
                 k: v
@@ -810,7 +914,44 @@ class Director:
             self.phase("released")
             self.data.update(state="done", published=self.current)
             return dict(candidate=self.current, verified=metrics), {}
+        if name == "reject_unsuitable":
+            i = round(a["frame"] * (self.n - 1))
+            observed = {
+                i
+                for step in self.data["steps"]
+                if step["tool"]
+                in (
+                    "get_keyframes",
+                    "get_frame",
+                    "detect_walls",
+                    "inspect_segmentation",
+                    "inspect_surfaces",
+                )
+                for i in step.get("result", {}).get("frames", [])
+            }
+            if i not in observed:
+                raise ToolError("Cite a supplied frame or request get_frame first.")
+            evidence = dict(
+                source_frame=i,
+                observation=a["evidence"],
+                basis="Director visual assessment, not a measured plane",
+            )
+            self.data.update(
+                state="rejected",
+                reason=a["evidence"],
+                category="unsuitable surface",
+                rejection=evidence,
+            )
+            return evidence, {"Director rejection frame": frames(self.src, [i])[0]}
         if name == "decline":
+            self.data["rejection"] = dict(
+                reason=a["reason"],
+                candidate=self.current,
+                failures=[
+                    r.get("failure") for r in self.data["attempts"] if r.get("failure")
+                ],
+                review_steps=len(self.data["steps"]),
+            )
             category = {
                 "no physical wall": "no suitable physical surface",
                 "slides or graphics": "no suitable physical surface",
@@ -968,6 +1109,34 @@ class Director:
                     and self.plane_review != self.current
                 ):
                     allowed = ["inspect_planes"]
+                if self.region and not self.attempts and not self.current:
+                    key = (self.box, 0, self.n)
+                    if key not in self.masks and remaining >= 3:
+                        allowed = [
+                            "inspect_surfaces",
+                            "detect_walls",
+                            "inspect_segmentation",
+                            "exclude_region",
+                            "isolate_region",
+                            "reject_unsuitable",
+                        ]
+                    elif key in self.masks:
+                        if last["tool"] not in (
+                            "inspect_surfaces",
+                            "detect_walls",
+                            "inspect_segmentation",
+                        ):
+                            state["surface_probe"] = self.masks[key][0]
+                        allowed = [
+                            v
+                            for v in allowed
+                            if v
+                            not in (
+                                "inspect_surfaces",
+                                "detect_walls",
+                                "inspect_segmentation",
+                            )
+                        ]
                 if remaining < 4 and self.proofs:
                     allowed = [
                         k
@@ -1026,6 +1195,12 @@ class Director:
                     and "render_proof_10s" in allowed
                 ):
                     allowed.remove("decline")
+                if not self.current and not self.attempts and remaining <= 2:
+                    allowed = ["reject_unsuitable"]
+                    if remaining == 1:
+                        raise Unavailable(
+                            "Insufficient actions for validated placement. No physical rejection inferred."
+                        )
                 if "render_preview" in allowed:
                     allowed.remove("render_preview")
                 if "render_final" in allowed:
@@ -1102,41 +1277,50 @@ class Director:
                             else self.proofs[self.current][1]["images"],
                         )
                     )
-                if (
-                    name == "decline"
-                    and args["reason"]
-                    in (
-                        "uncertain perspective",
-                        "insufficient evidence",
-                        "unstable tracking",
-                        "preview mismatch",
+                if name == "decline" and remaining >= 4 and self.current:
+                    m = self.proofs.get(self.current, (None, {"metrics": {}}, None))[1][
+                        "metrics"
+                    ]
+                    options = []
+                    if "drift" in m.get("missing", []) and m.get("baselines"):
+                        options.append("inspect_registration")
+                    if (
+                        "geometry" in m.get("missing", [])
+                        and self.stats.get("geometry") == "Low"
+                    ):
+                        options.append("check_wall_alignment")
+                    if m.get("event_count"):
+                        options.append("inspect_flicker")
+                    options += (
+                        ["check_wall_alignment"]
+                        if m
+                        else ["inspect_planes", "inspect_anchors"]
                     )
-                    and remaining >= 4
-                    and self.current
-                    and self.current not in self.data.setdefault("investigated", [])
-                ):
-                    options = (
-                        ["inspect_planes", "inspect_anchors"]
-                        if self.current not in self.proofs
-                        else ["check_wall_alignment", "inspect_flicker"]
-                    )
-                    tried = {
-                        r["tool"]
-                        for r in self.data["steps"]
-                        if r.get("tool") in options
-                    }
-                    recovery = next(
-                        (k for k in options if k in allowed and k not in tried), None
-                    )
-                    if recovery:
-                        self.data["investigated"].append(self.current)
-                        self.phase(
-                            "recovery required", reason=args["reason"], action=recovery
+                    for tool in options:
+                        key = (self.current, str(m.get("missing", [])), tool)
+                        if key in self.recovery_keys:
+                            continue
+                        if tool not in allowed:
+                            continue
+                        if any(
+                            step["tool"] == tool
+                            and step.get("candidate") == self.current
+                            for step in self.data["steps"]
+                        ):
+                            continue
+                        self.recovery_keys.add(key)
+                        self.data.setdefault("recoveries", []).append(
+                            dict(candidate=self.current, defect=key[1], source=tool)
                         )
-                        name, args = recovery, {}
+                        self.phase(
+                            "recovery required", reason=args["reason"], action=tool
+                        )
+                        name, args = tool, {}
+                        break
                 self.data["pending"] = dict(tool=name, args=args)
                 t = time.monotonic()
                 record = self.step(name, args)
+                record["candidate"] = self.current
                 record["seconds"] = round(time.monotonic() - t, 3)
                 stalls = 0
             except (ValueError, sp.SubprocessError, cv.error) as exc:

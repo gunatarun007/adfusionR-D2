@@ -184,6 +184,30 @@ SPECS["inspect_flicker"] = (
 )
 
 
+SPECS["inspect_surfaces"] = (
+    "Inspect source context, persistent planar surface hypotheses, supported boundaries and mirrored relative-depth fits. Segmentation does not establish physical identity.",
+    {},
+)
+SPECS["reject_unsuitable"] = (
+    "Reject only with a concrete visible disqualifier covering all possible surfaces, citing a supplied source frame. Color or absent texture is never evidence.",
+    dict(
+        evidence=choice(
+            "only slide or digital interface",
+            "visible virtual background artifacts",
+            "curved or folding fabric",
+            "only displays or horizontal objects",
+            "permanent obstructions across all surfaces",
+            "no visible background behind foreground",
+        ),
+        frame=UNIT,
+    ),
+)
+SPECS["inspect_registration"] = (
+    "Read direct source pairs, failure counts, independent stationary agreement and longest observed span for this proof.",
+    {},
+)
+
+
 class ToolError(ValueError):
     pass
 

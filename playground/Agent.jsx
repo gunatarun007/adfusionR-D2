@@ -25,7 +25,7 @@ export default function Agent({ job }) {
       {d?.proofs?.map(({candidate,metrics:m,readability})=><div key={candidate} className="mb-4">
         <strong>{candidate} · {m.passed?"Local proof checks passed":"Proof needs correction"}</strong>
         <p>Frames {m.interval[0]}–{m.interval[1]-1} · {m.projected_frames} projected · Wall residual p95 {m.wall_error_p95_px??"unknown"} px ({m.wall_pairs} pairs) · Clear RGB change p95 {m.clear_rgb_mae_p95??"unknown"} · Geometry {m.orientation}</p>
-        <p>12-frame drift p95 {m.drift_12f_p95_px??"unknown"} px · Print luma {readability?.poster?.[0]??"unknown"} · Contrast {readability?.poster?.[1]??"unknown"} · Occluded frames {m.occluded_frames??"unknown"}</p>
+        <p>Direct baseline drift p95 {m.drift_p95_px??"unknown"} px · Print luma {readability?.poster?.[0]??"unknown"} · Contrast {readability?.poster?.[1]??"unknown"} · Occluded frames {m.occluded_frames??"unknown"}</p>
         {d.reviews?.filter(r=>r.candidate===candidate && (r.decision.defect||r.decision.reason)).map((r,i)=><p key={i}>{human(r.action)} · {r.decision.defect||r.decision.reason}</p>)}
         <p>Director receives sampled stills only. {m.warning}</p>
         <video controls preload="none" className="w-full max-w-xl" src={"/api/media/"+job.key+"/"+candidate}/>

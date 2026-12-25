@@ -6,6 +6,7 @@ import cv2 as cv
 import numpy as np
 from .agent_cv import RESULT, MOVIES, FF, metadata, ToolError
 from .physical_review import rectify
+from .surface_evidence import Baselines
 from .quality import Critic, sequence
 
 
@@ -49,7 +50,7 @@ def interval(q, cov, rate, extra=0):
     return i, i + length
 
 
-def wall_error(prev, cur, q, r):
+def wall_error(prev, cur, q, r, support=None):
     # Independently resample exterior pixels. Require distributed forward/backward support.
     mask = np.zeros_like(prev)
     cv.fillConvexPoly(mask, np.int32(q), 255)
@@ -57,6 +58,8 @@ def wall_error(prev, cur, q, r):
         cv.dilate(mask, np.ones((101, 101), np.uint8)),
         cv.dilate(mask, np.ones((17, 17), np.uint8)),
     )
+    if support is not None:
+        ring[support == 0] = 0
     pts = cv.goodFeaturesToTrack(prev, 64, 0.015, 7, mask=ring)
     if pts is None or len(pts) < 10:
         return None
@@ -121,12 +124,14 @@ def projection_error(data):
     return round(float(np.linalg.norm(expected - data["quad"], axis=1).max()), 3)
 
 
-def stationary_error(prev, cur, q, r, box):
+def stationary_error(prev, cur, q, r, box, support=None):
     # Only stationary evidence may use the wider camera instead of a local plane.
     x, y, u, v = box
     mask = np.zeros_like(prev)
     mask[y:v, x:u] = 255
     cv.fillConvexPoly(mask, np.int32(q), 0)
+    if support is not None:
+        mask[support == 0] = 0
     pts = cv.goodFeaturesToTrack(prev, 150, 0.015, 12, mask=mask)
     if pts is None or len(pts) < 24:
         return None
@@ -154,7 +159,7 @@ def scan(d, path, start, end):
     bad = []
     scores = {}
     drift = []
-    ref = None
+    baselines = Baselines(d)
     geometry = d.dest / "geometry.json"
     consistency = (
         projection_error(json.loads(geometry.read_text()))
@@ -177,6 +182,20 @@ def scan(d, path, start, end):
                     raise ToolError("Draft frame missing.")
             critic.frame(i, src, out, q[i], cov[i])
             active = np.isfinite(q[i]).all()
+            gaps = baselines.update(
+                i,
+                src,
+                cv.cvtColor(src, cv.COLOR_BGR2GRAY),
+                q[i],
+                active and cov[i] < 0.005,
+                wall_error,
+            )
+            if gaps:
+                drift.append(max(gaps))
+                critic.rows[-1]["direct_drift"] = gaps
+                if max(gaps) > 4:
+                    critic.event("wall slip")
+                    bad.append(i)
             if active != (last is not None):
                 events.append(i)
             if not active:
@@ -194,12 +213,11 @@ def scan(d, path, start, end):
                 critic.event("export mismatch")
             gray = cv.cvtColor(src, cv.COLOR_BGR2GRAY)
             scores[i] = 0.0
-            if cov[i] >= 0.005 or last is None:
-                ref = None
+            support = baselines.mask
             if last is not None and max(cov[i - 1 : i + 1]) < 0.005:
-                e = wall_error(last[0], gray, q[i - 1], q[i])
+                e = wall_error(last[0], gray, q[i - 1], q[i], support)
                 if e is None:
-                    e = stationary_error(last[0], gray, q[i - 1], q[i], d.box)
+                    e = stationary_error(last[0], gray, q[i - 1], q[i], d.box, support)
                     stationary += int(e is not None)
                 critic.rows[-1]["wall_error"] = e
                 if e is not None:
@@ -209,21 +227,6 @@ def scan(d, path, start, end):
                         critic.event("wall slip")
                     if e > 4:
                         bad.append(i)
-                if ref is None:
-                    ref = (i - 1, last[0], q[i - 1])
-                if i - ref[0] >= 12:
-                    gap = wall_error(ref[1], gray, ref[2], q[i])
-                    if gap is None:
-                        gap = stationary_error(ref[1], gray, ref[2], q[i], d.box)
-                    critic.rows[-1]["drift"] = gap
-                    if gap is not None:
-                        drift.append(gap)
-                        scores[i] = max(scores[i], gap)
-                        if gap > 4:
-                            critic.event("wall slip")
-                        if gap > 4:
-                            bad.append(i)
-                    ref = (i, gray, q[i])
                 change = float(cv.absdiff(last[1], crop).mean())
                 if critic.rows[-1].get("source_change", 0) > 0:
                     change = min(change, critic.rows[-1]["tile"])
@@ -246,9 +249,12 @@ def scan(d, path, start, end):
             interval=[start, end],
             projected_frames=len(scores),
             wall_pairs=len(errors),
-            drift_12f_p95_px=p(drift),
+            drift_p95_px=p(drift),
+            baselines=baselines.summary(),
+            baseline_rows=baselines.rows,
             drift_samples=len(drift),
             solver_consistency_px=consistency,
+            front_support=d.stats.get("front_support", {}),
             occluded_frames=int((cov[start:end] > 0.05).sum()),
             wall_error_p95_px=p(errors),
             clear_rgb_mae_p95=p(light),
