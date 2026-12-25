@@ -287,6 +287,20 @@ def art_default():
 @app.get("/api/media/{key}/{kind}")
 def media(key: str, kind: str, download: bool = False):
     job = find(key)
+    if job.get("mode") == "agent" and (
+        (kind == "comparison" and job["state"] == "done")
+        or (
+            kind in ("C1", "C2", "C3")
+            and any(
+                p["candidate"] == kind for p in job.get("agent", {}).get("proofs", [])
+            )
+        )
+    ):
+        return FileResponse(
+            RUNS / key / (kind + ".mp4"),
+            media_type="video/mp4",
+            filename=kind + ".mp4" if download else None,
+        )
     info = job.get("direction", {})
     if (
         kind == "report"

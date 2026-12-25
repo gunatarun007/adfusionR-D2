@@ -20,6 +20,16 @@ export default function Agent({ job }) {
   const stability = last?.measurements?.temporal;
   return (
     <section className="card review director">
+      {d?.proofs?.map(({candidate,metrics:m,readability})=><div key={candidate} className="mb-4">
+        <strong>{candidate} · {m.passed?"Local proof checks passed":"Proof needs correction"}</strong>
+        <p>Frames {m.interval[0]}–{m.interval[1]-1} · {m.projected_frames} projected · Wall residual p95 {m.wall_error_p95_px??"unknown"} px ({m.wall_pairs} pairs) · Clear RGB change p95 {m.clear_rgb_mae_p95??"unknown"} · Geometry {m.orientation}</p>
+        <p>12-frame drift p95 {m.drift_12f_p95_px??"unknown"} px · Print luma {readability?.poster?.[0]??"unknown"} · Contrast {readability?.poster?.[1]??"unknown"} · Occluded frames {m.occluded_frames??"unknown"}</p>
+        {d.reviews?.filter(r=>r.candidate===candidate && (r.decision.defect||r.decision.reason)).map((r,i)=><p key={i}>{human(r.action)} · {r.decision.defect||r.decision.reason}</p>)}
+        <p>Director receives sampled stills only. {m.warning}</p>
+        <video controls preload="none" className="w-full max-w-xl" src={"/api/media/"+job.key+"/"+candidate}/>
+        <a href={"/api/media/"+job.key+"/"+candidate+"?download=true"} download>Download proof ↓</a>
+      </div>)}
+      {d?.proofs?.length>0 && job.state==="done" && <a href={"/api/media/"+job.key+"/comparison?download=true"} download>Download original and final comparison ↓</a>}
       <div className="flex justify-between items-center gap-2 flex-wrap">
         <h2>
           Director activity <span>{active ? job.stage : job.state}</span>

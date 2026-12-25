@@ -138,6 +138,46 @@ SPECS = {
 }
 
 
+DEFECT = choice(
+    "wall alignment",
+    "drift or flicker",
+    "foreground leakage",
+    "readability",
+    "placement or size",
+    "uncertain evidence",
+)
+for name, description in {
+    "refine_wall_geometry": "Re-solve geometry using a different reference or wall. Never set angles.",
+    "adjust_ad_placement": "Revalidate a new wall window, size or interval.",
+    "tune_appearance": "Revalidate lighting natural or lift. Change reference or interval for temporal or mask defects.",
+    "switch_candidate": "Try another wall or interval via validated search.",
+}.items():
+    SPECS[name] = (description, dict(**SPECS["refine_placement"][1], defect=DEFECT))
+for name, description in {
+    "render_proof_10s": "Render mandatory representative proof and inspect its decoded frames, masks and grid.",
+    "inspect_proof": "Reopen the active proof evidence.",
+    "check_wall_alignment": "Inspect wall normals, grid, alternative fits and exterior motion residuals.",
+    "inspect_temporal_defects": "Inspect consecutive proof frames at peak defect.",
+}.items():
+    SPECS[name] = (description, {})
+SPECS["compare_attempts"] = (
+    "Compare active proof with another recorded proof. Select the stronger candidate to restore and review.",
+    dict(candidate=choice("C1", "C2", "C3")),
+)
+SPECS["verify_full_render"] = (
+    "Approve proof based on supplied stills and metrics, then export and verify every frame locally.",
+    dict(
+        candidate=choice("C1", "C2", "C3"),
+        reason=choice(
+            "grid and surrounding motion agree",
+            "stable crops and consistent wall perspective",
+            "reviewed occlusion and verified return",
+        ),
+    ),
+)
+SPECS["render_preview"] = SPECS["render_proof_10s"]
+
+
 class ToolError(ValueError):
     pass
 

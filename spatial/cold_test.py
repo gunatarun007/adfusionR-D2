@@ -28,15 +28,15 @@ def replay(folder):
                 "relocalize_wall",
                 "verify_recovery",
                 "inspect_planes",
-                "render_preview",
+                "render_proof_10s",
             ]:
                 if tool in names and tool not in seen:
                     seen.add(tool)
                     return tool, {}
-            if "render_final" in names:
-                return "render_final", dict(
+            if "verify_full_render" in names:
+                return "verify_full_render", dict(
                     candidate=state["candidate"],
-                    verified="physical wall and stable preview",
+                    reason="stable crops and consistent wall perspective",
                 )
         return "decline", dict(reason="insufficient evidence")
 
